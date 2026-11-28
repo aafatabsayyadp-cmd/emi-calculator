@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6d4aff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EMI Calc">
+<title>EMI Calculator</title>
+<style>
+  :root{
+    --bg:#0f1021; --card:#191b33; --card2:#20223e; --line:#2c2f52;
+    --text:#eceefc; --muted:#9aa0c7; --accent:#6d4aff; --accent2:#8f75ff;
+    --good:#3ddc97; --warn:#ffb454;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f5fb; --card:#ffffff; --card2:#f0f1fa; --line:#e3e5f4;
+      --text:#1c1e33; --muted:#65688a; --accent:#6d4aff; --accent2:#8f75ff;}
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+    padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+    max-width:520px; margin:0 auto;
+  }
+  header{display:flex; align-items:center; gap:10px; padding:4px 2px 14px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a78bff);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:13px}
+  header h1{font-size:19px; font-weight:700}
+  header p{font-size:12px; color:var(--muted)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px; margin-bottom:14px}
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:4px}
+  .row{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+  label{font-size:13px; color:var(--muted); font-weight:600}
+  .valwrap{display:flex; align-items:center; gap:6px; background:var(--card2);
+    border:1px solid var(--line); border-radius:10px; padding:6px 10px}
+  .valwrap input{background:none; border:none; outline:none; color:var(--text);
+    font-size:15px; font-weight:700; width:110px; text-align:right}
+  .cur{font-size:13px; color:var(--muted); font-weight:700}
+  select{background:var(--card2); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:7px 8px; font-size:13px; font-weight:700; outline:none}
+  input[type=range]{width:100%; appearance:none; -webkit-appearance:none; height:26px; background:none}
+  input[type=range]::-webkit-slider-runnable-track{height:6px; border-radius:3px;
+    background:linear-gradient(to right, var(--accent) var(--fill,50%), var(--line) var(--fill,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:20px; height:20px;
+    border-radius:50%; background:#fff; border:4px solid var(--accent); margin-top:-7px;
+    box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer}
+  .toggle{display:flex; background:var(--card2); border:1px solid var(--line);
+    border-radius:10px; overflow:hidden; width:max-content}
+  .toggle button{border:none; background:none; color:var(--muted); font-weight:700;
+    font-size:13px; padding:7px 16px; cursor:pointer}
+  .toggle button.on{background:var(--accent); color:#fff}
+  .results{display:grid; gap:10px}
+  .emi-big{text-align:center; padding:6px 0 2px}
+  .emi-big .lbl{font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.5px}
+  .emi-big .num{font-size:34px; font-weight:800; color:var(--accent2); margin:2px 0}
+  .split{display:flex; gap:10px}
+  .split>div{flex:1; background:var(--card2); border:1px solid var(--line);
+    border-radius:12px; padding:10px; text-align:center}
+  .split .lbl{font-size:11px; color:var(--muted); font-weight:600}
+  .split .num{font-size:16px; font-weight:800; margin-top:3px}
+  .donut-wrap{display:flex; align-items:center; gap:16px; justify-content:center; padding-top:6px}
+  .legend{display:grid; gap:8px; font-size:13px}
+  .legend span{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px}
+  .share{color:var(--muted); font-size:12px}
+  .btn{display:block; width:100%; border:none; border-radius:12px; padding:13px;
+    background:var(--accent); color:#fff; font-size:15px; font-weight:700; cursor:pointer;
+    margin-top:12px}
+  .btn.ghost{background:var(--card2); color:var(--text); border:1px solid var(--line); margin-top:8px}
+  table{width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px}
+  th{color:var(--muted); text-align:right; font-weight:600; padding:7px 6px; border-bottom:1px solid var(--line)}
+  th:first-child, td:first-child{text-align:left}
+  td{padding:7px 6px; text-align:right; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:none}
+  #schedule{max-height:320px; overflow:auto; display:none}
+  .hint{font-size:11px; color:var(--muted); text-align:center; padding-top:10px; line-height:1.5}
+  .install-banner{display:none; align-items:center; gap:10px; background:var(--card2);
+    border:1px dashed var(--accent); border-radius:12px; padding:10px 12px; font-size:12.5px;
+    color:var(--text); margin-bottom:14px}
+  .install-banner button{margin-left:auto; border:none; background:var(--accent); color:#fff;
+    font-weight:700; border-radius:8px; padding:8px 12px; font-size:12px; cursor:pointer; flex-shrink:0}
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+</head>
+<body>
+
+<div class="install-banner" id="installBanner">
+  <span>📲 Install this app on your home screen for one-tap access &amp; offline use.</span>
+  <button id="installBtn">Install</button>
+</div>
+
+<header>
+  <div class="logo">EMI</div>
+  <div>
+    <h1>EMI Calculator</h1>
+    <p>Loan instalment planner · works offline</p>
+  </div>
+</header>
+
+<div class="card">
+  <div class="field">
+    <div class="row">
+      <label>Currency</label>
+      <select id="currency">
+        <option value="₹|en-IN|0|2" selected>₹ Indian Rupee</option>
+        <option value="$|en-US|0|2">$ US Dollar</option>
+        <option value="€|de-DE|0|2">€ Euro</option>
+        <option value="£|en-GB|0|2">£ British Pound</option>
+        <option value="¥|ja-JP|0|0">¥ Japanese Yen</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <div class="row">
+      <label>Loan amount</label>
+      <div class="valwrap"><span class="cur" id="curSym1">₹</span><input id="amt" type="number" min="0" step="1000" value="2500000"></div>
+    </div>
+    <input type="range" id="amtR" min="50000" max="100000000" step="50000" value="2500000">
+  </div>
+  <div class="field">
+    <div class="row">
+      <label>Interest rate (per year)</label>
+      <div class="valwrap"><input id="rate" type="number" min="0" max="100" step="0.05" value="8.5"><span class="cur">%</span></div>
+    </div>
+    <input type="range" id="rateR" min="1" max="24" step="0.05" value="8.5">
+  </div>
+  <div class="field">
+    <div class="row">
+      <label>Tenure</label>
+      <div class="toggle">
+        <button id="tnYears" class="on">Years</button>
+        <button id="tnMonths">Months</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:4px">
+      <div class="valwrap" style="width:100%"><input id="ten" type="number" min="1" value="20"><span class="cur" id="tenUnit">years</span></div>
+    </div>
+    <input type="range" id="tenR" min="1" max="360" step="1" value="240">
+  </div>
+</div>
+
+<div class="card results">
+  <div class="emi-big">
+    <div class="lbl">MONTHLY EMI</div>
+    <div class="num" id="emiOut">—</div>
+  </div>
+  <div class="split">
+    <div><div class="lbl">Total interest</div><div class="num" id="intOut">—</div></div>
+    <div><div class="lbl">Total payment</div><div class="num" id="totOut">—</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="donut-wrap">
+    <svg id="donut" width="120" height="120" viewBox="0 0 42 42" role="img" aria-label="Principal vs interest share">
+      <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--line)" stroke-width="6"/>
+      <circle id="donutArc" cx="21" cy="21" r="15.9" fill="none" stroke="var(--accent)" stroke-width="6"
+        stroke-dasharray="0 100" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+      <text id="donutTxt" x="21" y="22.4" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor"></text>
+    </svg>
+    <div class="legend">
+      <div><span style="background:var(--accent)"></span>Principal <b id="pShare">—</b><br><span class="share" id="pAmt"></span></div>
+      <div><span style="background:var(--line)"></span>Interest <b id="iShare">—</b><br><span class="share" id="iAmt"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <button class="btn ghost" id="schedToggle" style="margin-top:0">📋 View amortisation schedule</button>
+  <div id="schedule">
+    <table>
+      <thead><tr><th>Year</th><th>Principal paid</th><th>Interest paid</th><th>Balance</th></tr></thead>
+      <tbody id="schedBody"></tbody>
+    </table>
+  </div>
+  <button class="btn ghost" id="shareBtn" style="display:none">🔗 Copy summary</button>
+  <p class="hint">EMI = P·r·(1+r)ⁿ / ((1+r)ⁿ−1), r = monthly rate.<br>Actual figures may vary slightly by lender.</p>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var sym='₹', locale='en-IN', dec=2;
+
+  function fmt(v){
+    try{ return sym + Number(v).toLocaleString(locale,{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+    catch(e){ return sym + Math.round(v).toLocaleString(); }
+  }
+
+  // ---- inputs <-> sliders ----
+  var amt=$('amt'), amtR=$('amtR'), rate=$('rate'), rateR=$('rateR'),
+      ten=$('ten'), tenR=$('tenR'), inYears=true;
+
+  function paint(r){
+    var min=+r.min, max=+r.max, v=+r.value;
+    r.style.setProperty('--fill', ((v-min)/(max-min)*100)+'%');
+  }
+  function clampNum(el, min, max, fallback){
+    var v=parseFloat(el.value);
+    if(isNaN(v)) v=fallback;
+    v=Math.min(max, Math.max(min, v));
+    el.value=v; return v;
+  }
+
+  function syncFromInputs(){
+    var a=clampNum(amt,1000,1e10,2500000);
+    amtR.value=a; paint(amtR);
+    var r=clampNum(rate,0.01,60,8.5);
+    rateR.value=r; paint(rateR);
+    var maxT=inYears?40:360, minT=inYears?1:1;
+    var t=clampNum(ten,minT,maxT,inYears?20:240);
+    tenR.max=maxT; tenR.value=t; paint(tenR);
+    calc();
+  }
+  function syncFromSliders(){
+    amt.value=amtR.value; rate.value=rateR.value;
+    ten.value=inYears?tenR.value:tenR.value;
+    paint(amtR); paint(rateR); paint(tenR);
+    calc();
+  }
+
+  amt.addEventListener('input', syncFromInputs);
+  rate.addEventListener('input', syncFromInputs);
+  ten.addEventListener('input', syncFromInputs);
+  amtR.addEventListener('input', syncFromSliders);
+  rateR.addEventListener('input', syncFromSliders);
+  tenR.addEventListener('input', syncFromSliders);
+
+  $('tnYears').addEventListener('click', function(){ setTen(true); });
+  $('tnMonths').addEventListener('click', function(){ setTen(false); });
+  function setTen(y){
+    inYears=y;
+    $('tnYears').classList.toggle('on', y);
+    $('tnMonths').classList.toggle('on', !y);
+    $('tenUnit').textContent = y?'years':'months';
+    if(y) ten.value=Math.max(1,Math.round(+ten.value/12));
+    else  ten.value=Math.max(1,Math.round(+ten.value*12));
+    syncFromInputs();
+  }
+
+  $('currency').addEventListener('change', function(){
+    var p=this.value.split('|'); sym=p[0]; locale=p[1]; dec=+p[3];
+    $('curSym1').textContent=sym;
+    calc();
+  });
+
+  // ---- core calculation ----
+  function compute(P, annualRate, nMonths){
+    var r=annualRate/12/100;
+    var emi;
+    if(r===0) emi=P/nMonths;
+    else emi=P*r*Math.pow(1+r,nMonths)/(Math.pow(1+r,nMonths)-1);
+    var total=emi*nMonths;
+    return {emi:emi, total:total, interest:total-P};
+  }
+
+  var last=null;
+  function calc(){
+    var P=+amt.value||0, R=+rate.value||0;
+    var months=inYears?Math.round(+ten.value*12):Math.round(+ten.value);
+    if(P<=0||months<=0){ $('emiOut').textContent='—'; return; }
+    var res=compute(P,R,months);
+    last=res; last.P=P; last.R=R; last.n=months;
+    $('emiOut').textContent=fmt(res.emi);
+    $('intOut').textContent=fmt(res.interest);
+    $('totOut').textContent=fmt(res.total);
+    var pShare=P/res.total*100, iShare=100-pShare;
+    $('donutArc').setAttribute('stroke-dasharray', pShare.toFixed(1)+' 100');
+    $('donutTxt').textContent=pShare.toFixed(0)+'% P';
+    $('pShare').textContent=pShare.toFixed(1)+'%';
+    $('iShare').textContent=iShare.toFixed(1)+'%';
+    $('pAmt').textContent=fmt(P);
+    $('iAmt').textContent=fmt(res.interest);
+    $('shareBtn').style.display='block';
+    buildSchedule(P,R,months,res.emi);
+    try{ localStorage.setItem('emi_state', JSON.stringify({P:P,R:R,ten:+ten.value,y:inYears,c:$('currency').value})); }catch(e){}
+  }
+
+  function buildSchedule(P,R,n,emi){
+    var r=R/12/100, bal=P, rows=[], yP=0, yI=0, yr=1;
+    for(var m=1;m<=n;m++){
+      var i=bal*r, p=Math.min(emi-i, bal);
+      yP+=p; yI+=i; bal-=p;
+      if(m%12===0 || m===n){
+        rows.push('<tr><td>'+yr+'</td><td>'+fmt(yP)+'</td><td>'+fmt(yI)+'</td><td>'+fmt(Math.max(bal,0))+'</td></tr>');
+        yr++; yP=0; yI=0;
+      }
+    }
+    $('schedBody').innerHTML=rows.join('');
+  }
+
+  $('schedToggle').addEventListener('click', function(){
+    var s=$('schedule'), open=s.style.display==='block';
+    s.style.display=open?'none':'block';
+    this.textContent=open?'📋 View amortisation schedule':'🙈 Hide amortisation schedule';
+  });
+
+  $('shareBtn').addEventListener('click', function(){
+    if(!last) return;
+    var txt='EMI: '+fmt(last.emi)+'\nLoan: '+fmt(last.P)+' @ '+last.R+'% for '+last.n+' months'+
+      '\nTotal interest: '+fmt(last.interest)+'\nTotal payment: '+fmt(last.total);
+    if(navigator.share){
+      navigator.share({title:'EMI calculation', text:txt}).catch(function(){});
+    }else if(navigator.clipboard){
+      navigator.clipboard.writeText(txt).then(function(){
+        $('shareBtn').textContent='✓ Copied!';
+        setTimeout(function(){ $('shareBtn').textContent='🔗 Copy summary'; },1500);
+      });
+    }
+  });
+
+  // ---- restore state ----
+  try{
+    var s=JSON.parse(localStorage.getItem('emi_state')||'null');
+    if(s){
+      amt.value=s.P; rate.value=s.R; ten.value=s.ten; inYears=s.y!==false;
+      if(s.c){ $('currency').value=s.c; var p=s.c.split('|'); sym=p[0]; locale=p[1]; dec=+p[3]; }
+      $('tnYears').classList.toggle('on',inYears);
+      $('tnMonths').classList.toggle('on',!inYears);
+      $('tenUnit').textContent=inYears?'years':'months';
+    }
+  }catch(e){}
+
+  // ---- install prompt + offline service worker ----
+  var deferredPrompt=null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferredPrompt=e;
+    $('installBanner').style.display='flex';
+  });
+  $('installBtn').addEventListener('click', function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){
+        deferredPrompt=null; $('installBanner').style.display='none';
+      });
+    }
+  });
+  window.addEventListener('appinstalled', function(){ $('installBanner').style.display='none'; });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(console.error);
+
+  syncFromInputs();
+})();
+</script>
+</body>
+</html>
